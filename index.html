@@ -1,67 +1,446 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>AI Resume Screener</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartHire - AI Resume Screener</title>
     <style>
-        body { font-family: Arial; max-width: 800px; margin: 50px auto; padding: 20px; background: #f5f5f5; }
-        h1 { color: #333; text-align: center; }
-        textarea { width: 100%; height: 150px; padding: 10px; margin: 10px 0; border-radius: 8px; border: 1px solid #ddd; }
-        button { width: 100%; padding: 15px; background: #4CAF50; color: white; border: none; border-radius: 8px; font-size: 18px; cursor: pointer; }
-        button:hover { background: #45a049; }
-        #result { margin-top: 20px; padding: 20px; border-radius: 8px; text-align: center; font-size: 24px; display: none; }
-        .upload-box { border: 2px dashed #4CAF50; padding: 20px; border-radius: 8px; text-align: center; margin: 10px 0; background: white; }
-        .or-divider { text-align: center; margin: 10px 0; font-weight: bold; color: #888; }
-        input[type="file"] { margin: 10px auto; display: block; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: #fdf4ff; min-height: 100vh; color: #1e293b; }
+        /* Header */
+        .header {
+            background: white;
+            border-bottom: 1px solid #f3e8ff;
+            padding: 14px 40px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 12px rgba(168,85,247,0.08);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .logo { display: flex; align-items: center; gap: 10px; }
+        .logo-icon {
+            width: 40px; height: 40px;
+            background: linear-gradient(135deg, #e879f9, #a855f7);
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px;
+            box-shadow: 0 4px 12px rgba(168,85,247,0.3);
+        }
+        .logo-text { font-size: 22px; font-weight: 800; background: linear-gradient(135deg, #a855f7, #ec4899); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .logo-sub { font-size: 11px; color: #a855f7; margin-top: 1px; }
+        .header-badges { display: flex; gap: 8px; }
+        .header-badge { background: #fdf4ff; border: 1px solid #e9d5ff; padding: 5px 14px; border-radius: 20px; font-size: 12px; color: #7e22ce; font-weight: 500; }
+        /* Tabs */
+        .tabs-wrapper { display: flex; justify-content: center; padding: 20px 0 0; gap: 16px; }
+        .tab-btn {
+            padding: 12px 32px;
+            border-radius: 50px;
+            border: 2px solid transparent;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .tab-btn.candidate-btn { background: #fdf4ff; color: #a855f7; border-color: #e9d5ff; }
+        .tab-btn.candidate-btn.active, .tab-btn.candidate-btn:hover { background: linear-gradient(135deg, #e879f9, #a855f7); color: white; border-color: transparent; box-shadow: 0 6px 20px rgba(168,85,247,0.35); }
+        .tab-btn.recruiter-btn { background: #f0f9ff; color: #0284c7; border-color: #bae6fd; }
+        .tab-btn.recruiter-btn.active, .tab-btn.recruiter-btn:hover { background: linear-gradient(135deg, #38bdf8, #0284c7); color: white; border-color: transparent; box-shadow: 0 6px 20px rgba(2,132,199,0.35); }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        /* ===== CANDIDATE TAB STYLES ===== */
+        .candidate-hero {
+            background: linear-gradient(135deg, #fdf4ff 0%, #fce7f3 50%, #ede9fe 100%);
+            padding: 40px 20px 30px;
+            text-align: center;
+            border-bottom: 1px solid #f3e8ff;
+        }
+        .candidate-hero h1 { font-size: 34px; font-weight: 800; color: #1e293b; margin-bottom: 10px; }
+        .candidate-hero h1 span { background: linear-gradient(135deg, #a855f7, #ec4899); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .candidate-hero p { font-size: 15px; color: #7c3aed; }
+        .candidate-hero .emoji-row { font-size: 28px; margin-bottom: 12px; }
+        .c-container { max-width: 780px; margin: 0 auto; padding: 28px 20px; }
+        .c-card {
+            background: white;
+            border: 1.5px solid #f3e8ff;
+            border-radius: 20px;
+            padding: 26px;
+            margin-bottom: 18px;
+            box-shadow: 0 4px 16px rgba(168,85,247,0.06);
+            transition: all 0.3s;
+        }
+        .c-card:hover { box-shadow: 0 8px 24px rgba(168,85,247,0.12); transform: translateY(-2px); }
+        .c-card-title { font-size: 16px; font-weight: 700; color: #7e22ce; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+        .c-upload {
+            border: 2px dashed #d8b4fe;
+            border-radius: 14px;
+            padding: 28px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: linear-gradient(135deg, #faf5ff, #fdf2f8);
+        }
+        .c-upload:hover { border-color: #a855f7; background: #f5f3ff; box-shadow: 0 0 0 4px rgba(168,85,247,0.08); }
+        .c-upload .upload-icon { font-size: 40px; display: block; margin-bottom: 10px; animation: bounce 2s infinite; }
+        @keyframes bounce { 0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)} }
+        .c-upload h4 { color: #7e22ce; font-size: 15px; margin-bottom: 4px; }
+        .c-upload p { color: #c084fc; font-size: 13px; }
+        .file-name { color: #10b981; font-size: 13px; font-weight: 600; margin-top: 8px; }
+        input[type="file"] { display: none; }
+        .c-divider { display: flex; align-items: center; gap: 12px; margin: 16px 0; color: #c084fc; font-size: 13px; }
+        .c-divider::before, .c-divider::after { content: ''; flex: 1; height: 1px; background: #f3e8ff; }
+        .c-textarea {
+            width: 100%;
+            padding: 14px 16px;
+            background: #faf5ff;
+            border: 1.5px solid #e9d5ff;
+            border-radius: 12px;
+            color: #1e293b;
+            font-size: 14px;
+            resize: vertical;
+            min-height: 120px;
+            font-family: 'Segoe UI', sans-serif;
+            transition: all 0.2s;
+            line-height: 1.6;
+        }
+        .c-textarea::placeholder { color: #c084fc; }
+        .c-textarea:focus { outline: none; border-color: #a855f7; background: white; box-shadow: 0 0 0 3px rgba(168,85,247,0.1); }
+        .c-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #e879f9, #a855f7, #7c3aed);
+            background-size: 200% 200%;
+            border: none;
+            border-radius: 14px;
+            color: white;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            animation: btnGrad 3s ease infinite;
+            letter-spacing: 0.3px;
+        }
+        @keyframes btnGrad { 0%{background-position:0%50%}50%{background-position:100%50%}100%{background-position:0%50%} }
+        .c-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(168,85,247,0.4); }
+        /* Score */
+        .c-score-section { display: flex; align-items: center; gap: 24px; padding: 20px; background: linear-gradient(135deg, #faf5ff, #fdf2f8); border-radius: 14px; margin-bottom: 18px; }
+        .c-score-circle { width: 100px; height: 100px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0; border: 4px solid; }
+        .c-score-num { font-size: 26px; font-weight: 800; }
+        .c-score-lbl { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+        .c-score-info h3 { font-size: 17px; font-weight: 700; color: #1e293b; margin-bottom: 5px; }
+        .c-score-info p { font-size: 13px; color: #64748b; line-height: 1.5; }
+        .c-status-pill { display: inline-block; padding: 5px 14px; border-radius: 50px; font-size: 12px; font-weight: 700; margin-top: 8px; }
+        .c-skills-row { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+        .c-skills-lbl { font-size: 12px; font-weight: 700; color: #a855f7; min-width: 90px; padding-top: 5px; }
+        .c-skills-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+        .skill-found { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+        .skill-missing { background: #fff0f6; color: #9d174d; border: 1px solid #fbcfe8; padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+        .c-suggest { background: linear-gradient(135deg, #fdf4ff, #fce7f3); border: 1px solid #e9d5ff; border-radius: 12px; padding: 16px 18px; margin-top: 14px; border-left: 4px solid #a855f7; }
+        .c-suggest h4 { color: #7e22ce; font-size: 14px; margin-bottom: 8px; }
+        .c-suggest p { color: #374151; font-size: 13px; line-height: 1.7; }
+        /* ===== RECRUITER TAB STYLES ===== */
+        .recruiter-hero {
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 50%, #ecfdf5 100%);
+            padding: 40px 20px 30px;
+            text-align: center;
+            border-bottom: 1px solid #bae6fd;
+        }
+        .recruiter-hero h1 { font-size: 34px; font-weight: 800; color: #1e293b; margin-bottom: 10px; }
+        .recruiter-hero h1 span { background: linear-gradient(135deg, #0284c7, #0891b2); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .recruiter-hero p { font-size: 15px; color: #0369a1; }
+        .r-container { max-width: 780px; margin: 0 auto; padding: 28px 20px; }
+        .r-card {
+            background: white;
+            border: 1.5px solid #bae6fd;
+            border-radius: 16px;
+            padding: 26px;
+            margin-bottom: 18px;
+            box-shadow: 0 4px 16px rgba(2,132,199,0.06);
+            transition: all 0.3s;
+        }
+        .r-card:hover { box-shadow: 0 8px 24px rgba(2,132,199,0.1); transform: translateY(-2px); }
+        .r-card-title { font-size: 16px; font-weight: 700; color: #0284c7; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+        .r-textarea {
+            width: 100%;
+            padding: 14px 16px;
+            background: #f0f9ff;
+            border: 1.5px solid #bae6fd;
+            border-radius: 12px;
+            color: #1e293b;
+            font-size: 14px;
+            resize: vertical;
+            min-height: 130px;
+            font-family: 'Segoe UI', sans-serif;
+            transition: all 0.2s;
+            line-height: 1.6;
+        }
+        .r-textarea::placeholder { color: #7dd3fc; }
+        .r-textarea:focus { outline: none; border-color: #0284c7; background: white; box-shadow: 0 0 0 3px rgba(2,132,199,0.1); }
+        .r-upload {
+            border: 2px dashed #7dd3fc;
+            border-radius: 14px;
+            padding: 28px;
+            text-align: center;
+            cursor: pointer;
+            background: linear-gradient(135deg, #f0f9ff, #ecfdf5);
+            transition: all 0.3s;
+        }
+        .r-upload:hover { border-color: #0284c7; background: #e0f2fe; }
+        .r-upload h4 { color: #0284c7; font-size: 15px; margin-bottom: 4px; }
+        .r-upload p { color: #7dd3fc; font-size: 13px; }
+        .resume-item { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px; margin-top: 8px; font-size: 14px; color: #0369a1; }
+        .r-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #38bdf8, #0284c7, #0369a1);
+            background-size: 200% 200%;
+            border: none;
+            border-radius: 14px;
+            color: white;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            animation: btnGrad 3s ease infinite;
+        }
+        .r-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(2,132,199,0.4); }
+        /* Ranking Table */
+        .r-table { width: 100%; border-collapse: collapse; margin-top: 14px; }
+        .r-table th { background: #f0f9ff; padding: 12px 16px; text-align: left; font-size: 13px; color: #0369a1; font-weight: 700; border-bottom: 2px solid #bae6fd; }
+        .r-table td { padding: 12px 16px; border-bottom: 1px solid #f0f9ff; font-size: 14px; color: #1e293b; }
+        .r-table tr:hover td { background: #f0f9ff; }
+        .rank-badge { width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; }
+        .rank-1 { background: #fef9c3; color: #854d0e; border: 2px solid #fbbf24; }
+        .rank-2 { background: #f1f5f9; color: #475569; border: 2px solid #94a3b8; }
+        .rank-3 { background: #ffedd5; color: #9a3412; border: 2px solid #f97316; }
+        .rank-other { background: #f1f5f9; color: #64748b; }
+        /* Loading */
+        .loading { display: none; text-align: center; padding: 36px; }
+        .c-spinner { width: 44px; height: 44px; border: 3px solid #f3e8ff; border-top: 3px solid #a855f7; border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 14px; }
+        .r-spinner { width: 44px; height: 44px; border: 3px solid #e0f2fe; border-top: 3px solid #0284c7; border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 14px; }
+        @keyframes spin { to{transform:rotate(360deg)} }
+        .loading p { color: #64748b; font-size: 14px; }
+        .result-card { display: none; }
+        /* Footer */
+        .footer { text-align: center; padding: 24px; color: #94a3b8; font-size: 13px; border-top: 1px solid #f3e8ff; background: white; margin-top: 10px; }
     </style>
 </head>
 <body>
-    <h1>AI Resume Screener</h1>
-
-    <h3>Upload Your Resume (PDF):</h3>
-    <div class="upload-box">
-        <input type="file" id="resume_file" accept=".pdf">
-        <p>Upload your resume as PDF</p>
+    <!-- Header -->
+    <div class="header">
+        <div class="logo">
+            <div class="logo-icon">⚡</div>
+            <div>
+                <div class="logo-text">SmartHire</div>
+                <div class="logo-sub">AI Resume Screener</div>
+            </div>
+        </div>
+        <div class="header-badges">
+            <span class="header-badge">🤖 NLP Powered</span>
+            <span class="header-badge">📊 ML Algorithm</span>
+            <span class="header-badge">🎯 Skills Gap</span>
+        </div>
     </div>
-
-    <div class="or-divider">--- OR ---</div>
-
-    <h3>Paste Your Resume (Text):</h3>
-    <textarea id="resume" placeholder="Paste your resume here..."></textarea>
-
-    <h3>Paste Job Description:</h3>
-    <textarea id="jd" placeholder="Paste job description here..."></textarea>
-
-    <button onclick="analyze()">Check Match Score</button>
-    <div id="result"></div>
-
+    <!-- Tabs -->
+    <div class="tabs-wrapper">
+        <button class="tab-btn candidate-btn active" onclick="switchTab('candidate', this)">🎓 For Students & Candidates</button>
+        <button class="tab-btn recruiter-btn" onclick="switchTab('recruiter', this)">🏢 For Recruiters</button>
+    </div>
+    <!-- ===== CANDIDATE TAB ===== -->
+    <div id="candidate-tab" class="tab-content active">
+        <div class="candidate-hero">
+            <div class="emoji-row">✨ 🎓 💼 ✨</div>
+            <h1>Check Your <span>Resume Match</span></h1>
+            <p>Upload your resume and see how well it matches your dream job!</p>
+        </div>
+        <div class="c-container">
+            <div class="c-card">
+                <div class="c-card-title">📄 Upload Your Resume</div>
+                <div class="c-upload" onclick="document.getElementById('resume_file').click()">
+                    <span class="upload-icon">🌸</span>
+                    <h4>Click to upload your PDF resume</h4>
+                    <p>Supports PDF format only</p>
+                    <div class="file-name" id="fileName"></div>
+                </div>
+                <input type="file" id="resume_file" accept=".pdf" onchange="showFileName()">
+                <div class="c-divider">or paste resume text below</div>
+                <textarea class="c-textarea" id="resume" placeholder="Paste your resume content here..."></textarea>
+            </div>
+            <div class="c-card">
+                <div class="c-card-title">💼 Job Description</div>
+                <textarea class="c-textarea" id="jd" placeholder="Paste the job description here..." style="min-height:140px;"></textarea>
+            </div>
+            <button class="c-btn" onclick="analyze()">✨ Check My Match Score</button>
+            <div class="loading" id="loading">
+                <div class="c-spinner"></div>
+                <p>AI is analyzing your resume... ✨</p>
+            </div>
+            <div class="c-card result-card" id="result" style="margin-top:18px;">
+                <div class="c-card-title">🌟 Your Result</div>
+                <div class="c-score-section">
+                    <div class="c-score-circle" id="scoreCircle">
+                        <span class="c-score-num" id="scoreNum">0%</span>
+                        <span class="c-score-lbl">Match</span>
+                    </div>
+                    <div class="c-score-info">
+                        <h3 id="scoreTitle">Result</h3>
+                        <p id="scoreDesc"></p>
+                        <div class="c-status-pill" id="statusBadge"></div>
+                    </div>
+                </div>
+                <div class="c-card-title" style="margin-bottom:12px;">🔍 Skills Analysis</div>
+                <div id="skillsGrid"></div>
+                <div class="c-suggest" id="suggestionBox">
+                    <h4>💡 How to Improve</h4>
+                    <p id="suggestionText"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- ===== RECRUITER TAB ===== -->
+    <div id="recruiter-tab" class="tab-content">
+        <div class="recruiter-hero">
+            <h1>Find the <span>Best Candidates</span></h1>
+            <p>Upload multiple resumes and let AI rank them instantly.</p>
+        </div>
+        <div class="r-container">
+            <div class="r-card">
+                <div class="r-card-title">💼 Job Description</div>
+                <textarea class="r-textarea" id="rec-jd" placeholder="Paste the job description here..." style="min-height:140px;"></textarea>
+            </div>
+            <div class="r-card">
+                <div class="r-card-title">📋 Upload Candidate Resumes</div>
+                <div class="r-upload" onclick="document.getElementById('resumes').click()">
+                    <span style="font-size:36px; display:block; margin-bottom:10px;">📁</span>
+                    <h4>Click to upload multiple PDF resumes</h4>
+                    <p>Select multiple files at once</p>
+                </div>
+                <input type="file" id="resumes" accept=".pdf" multiple onchange="showResumes()">
+                <div id="resumeList"></div>
+            </div>
+            <button class="r-btn" onclick="analyzeRecruiter()">🔍 Rank All Candidates</button>
+            <div class="loading" id="rec-loading">
+                <div class="r-spinner"></div>
+                <p>AI is ranking candidates...</p>
+            </div>
+            <div class="r-card result-card" id="rec-result" style="margin-top:18px;">
+                <div class="r-card-title">🏆 Candidate Rankings</div>
+                <table class="r-table">
+                    <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>Candidate</th>
+                            <th>Match Score</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rankingBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="footer">Made with 💜 by Jahanvi Singh &nbsp;|&nbsp; SmartHire | AI Resume Screener &nbsp;|&nbsp; AI-Powered Resume Screening System</div>
     <script>
+        function switchTab(tab, el) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(tab + '-tab').classList.add('active');
+            el.classList.add('active');
+        }
+        function showFileName() {
+            const file = document.getElementById('resume_file').files[0];
+            if(file) document.getElementById('fileName').textContent = '✅ ' + file.name;
+        }
+        function showResumes() {
+            const files = document.getElementById('resumes').files;
+            let html = '';
+            for(let f of files) html += `<div class="resume-item">📄 ${f.name}</div>`;
+            document.getElementById('resumeList').innerHTML = html;
+        }
+        const techSkills = ['python','machine learning','data science','sql','nlp','deep learning','tensorflow','keras','pytorch','pandas','numpy','matplotlib','scikit','flask','django','javascript','react','nodejs','java','c++','aws','docker','git','tableau','power bi','excel','statistics','r programming','hadoop','spark'];
         async function analyze() {
             const jd = document.getElementById('jd').value;
             const resumeFile = document.getElementById('resume_file').files[0];
             const resumeText = document.getElementById('resume').value;
-
-            if (!jd) { alert('Please enter job description!'); return; }
-            if (!resumeFile && !resumeText) { alert('Please upload PDF or paste resume text!'); return; }
-
-            document.getElementById('result').style.display = 'block';
-            document.getElementById('result').innerHTML = 'Analyzing...';
-
+            if(!jd) { alert('Please enter job description!'); return; }
+            if(!resumeFile && !resumeText) { alert('Please upload PDF or paste resume!'); return; }
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('result').style.display = 'none';
             const formData = new FormData();
             formData.append('jd', jd);
-            if (resumeFile) {
-                formData.append('resume_file', resumeFile);
-            } else {
-                formData.append('resume', resumeText);
-            }
-
-            const response = await fetch('/analyze', {
-                method: 'POST',
-                body: formData
-            });
-
+            if(resumeFile) formData.append('resume_file', resumeFile);
+            else formData.append('resume', resumeText);
+            const response = await fetch('/analyze', { method: 'POST', body: formData });
             const data = await response.json();
-            document.getElementById('result').style.background = data.color === 'green' ? '#d4edda' : data.color === 'orange' ? '#fff3cd' : '#f8d7da';
-            document.getElementById('result').innerHTML = '<b>Match Score: ' + data.score + '%</b><br>' + data.message;
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('result').style.display = 'block';
+            document.getElementById('scoreNum').textContent = data.score + '%';
+            const circle = document.getElementById('scoreCircle');
+            const badge = document.getElementById('statusBadge');
+            const title = document.getElementById('scoreTitle');
+            const desc = document.getElementById('scoreDesc');
+            if(data.score >= 50) {
+                circle.style.cssText += 'border-color:#10b981;color:#10b981;background:#f0fdf4;';
+                badge.style.cssText = 'background:#dcfce7;color:#166534;display:inline-block;padding:5px 14px;border-radius:50px;font-size:12px;font-weight:700;margin-top:8px;';
+                badge.textContent = '✅ Strong Match';
+                title.textContent = 'Great Match! 🎉';
+                desc.textContent = 'Your resume aligns well with this job. You should apply!';
+            } else if(data.score >= 30) {
+                circle.style.cssText += 'border-color:#f59e0b;color:#f59e0b;background:#fffbeb;';
+                badge.style.cssText = 'background:#fef3c7;color:#92400e;display:inline-block;padding:5px 14px;border-radius:50px;font-size:12px;font-weight:700;margin-top:8px;';
+                badge.textContent = '⚠️ Average Match';
+                title.textContent = 'Almost There! 💪';
+                desc.textContent = 'Some skills match. Improve your resume before applying.';
+            } else {
+                circle.style.cssText += 'border-color:#ec4899;color:#ec4899;background:#fdf2f8;';
+                badge.style.cssText = 'background:#fce7f3;color:#9d174d;display:inline-block;padding:5px 14px;border-radius:50px;font-size:12px;font-weight:700;margin-top:8px;';
+                badge.textContent = '❌ Weak Match';
+                title.textContent = 'Keep Improving! 📚';
+                desc.textContent = 'Your resume needs updates to match this job description.';
+            }
+            const jdLower = jd.toLowerCase();
+            const resumeLower = resumeText.toLowerCase();
+            let foundSkills = [], missingSkills = [];
+            techSkills.forEach(skill => {
+                if(jdLower.includes(skill)) {
+                    if(resumeLower.includes(skill)) foundSkills.push(skill);
+                    else missingSkills.push(skill);
+                }
+            });
+            let skillHTML = '';
+            if(foundSkills.length > 0) skillHTML += `<div class="c-skills-row"><span class="c-skills-lbl">✅ Found</span><div class="c-skills-tags">${foundSkills.map(s=>`<span class="skill-found">${s}</span>`).join('')}</div></div>`;
+            if(missingSkills.length > 0) skillHTML += `<div class="c-skills-row"><span class="c-skills-lbl">❌ Missing</span><div class="c-skills-tags">${missingSkills.map(s=>`<span class="skill-missing">${s}</span>`).join('')}</div></div>`;
+            document.getElementById('skillsGrid').innerHTML = skillHTML || '<p style="color:#c084fc;font-size:14px;">No specific skills detected</p>';
+            let suggestion = missingSkills.length > 0
+                ? `Add these skills to boost your score: <strong style="color:#7e22ce">${missingSkills.join(', ')}</strong>`
+                : data.score >= 50 ? 'Amazing! Highlight your achievements and quantify your experience.'
+                : 'Use more keywords from the job description in your resume.';
+            document.getElementById('suggestionText').innerHTML = suggestion;
+        }
+        async function analyzeRecruiter() {
+            const jd = document.getElementById('rec-jd').value;
+            const files = document.getElementById('resumes').files;
+            if(!jd) { alert('Please enter job description!'); return; }
+            if(files.length === 0) { alert('Please upload at least one resume!'); return; }
+            document.getElementById('rec-loading').style.display = 'block';
+            document.getElementById('rec-result').style.display = 'none';
+            const formData = new FormData();
+            formData.append('jd', jd);
+            for(let f of files) { formData.append('resumes', f); formData.append('names', f.name.replace('.pdf','')); }
+            const response = await fetch('/recruiter', { method: 'POST', body: formData });
+            const data = await response.json();
+            document.getElementById('rec-loading').style.display = 'none';
+            document.getElementById('rec-result').style.display = 'block';
+            let html = '';
+            data.results.forEach((r, i) => {
+                const rankClass = i===0?'rank-1':i===1?'rank-2':i===2?'rank-3':'rank-other';
+                const statusColor = r.color==='green'?'#166534':r.color==='orange'?'#92400e':'#991b1b';
+                const statusBg = r.color==='green'?'#dcfce7':r.color==='orange'?'#fef3c7':'#fee2e2';
+                html += `<tr><td><span class="rank-badge ${rankClass}">${i+1}</span></td><td><strong>${r.name}</strong></td><td><strong style="color:${statusColor}">${r.score}%</strong></td><td><span style="background:${statusBg};color:${statusColor};padding:4px 12px;border-radius:20px;font-size:12px;font-weight:600;">${r.status}</span></td></tr>`;
+            });
+            document.getElementById('rankingBody').innerHTML = html;
         }
     </script>
 </body>
